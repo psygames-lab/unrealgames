@@ -2,6 +2,7 @@
 #include "PsySession.h"
 #include "UnrealClient.h"
 #include "Misc/Paths.h"
+#include "Misc/CommandLine.h"
 #include "HAL/PlatformMisc.h"
 
 void ARiftPilot::TestGuest()
@@ -126,7 +127,10 @@ void ARiftPilot::Demo(float Dt)
         break;
     case 12:
         Key(EKeys::F2);
-        Key(EKeys::F1); Key(EKeys::Tab); Key(EKeys::Tab); Key(EKeys::Enter);
+        Key(EKeys::F1);
+        if (FParse::Param(FCommandLine::Get(),TEXT("RiftObsTest"))) Key(EKeys::F3);
+        else { Key(EKeys::Tab); Key(EKeys::Tab); }
+        Key(EKeys::Enter);
         Key(EKeys::Enter);
         break;
     case 13:

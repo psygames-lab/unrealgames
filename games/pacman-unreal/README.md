@@ -39,21 +39,34 @@ Place `psyspec` alongside `unrealgames` and install its Python checker dependenc
 ```powershell
 python verify.py
 python verify.py --package Saved/StagedBuilds/Windows
+python verify.py --package Saved/StagedBuilds/Windows --obs
 ```
 
 [Automated play](Source/Rift/RiftTest.cpp) exercises stopping, early and late turns, focus loss, pause, a full clear, a loss and a retry. Each recorded run has three steering inputs. The final run exits with Q and checks the Bridge replies against the SDK log.
+
+The optional `--obs` test opens a visible window and enables video for the last QA1 session. It needs OBS, the updated PsyBridge CLI, FFmpeg and ffprobe. It checks the archive, video duration, changing frames, audible samples and marker receipts. Keep the window open until the test exits.
 
 ## Study Tools
 
 Obtain consent before using a participant code. Use F1 from the title and enter a pseudonymous code. Tab cycles through local logging, offline Mock and PsyBridge live Mock. Enter applies the settings. Clear the code and apply to restore guest play. Settings stay in memory across retries until cleared or the game exits.
 
-| Decision | Rift Run 1.1.0 with PsyUnreal 0.2.0 |
+### Record a game window
+
+Use the Windows build or launch with `-game`. Keep one Rift window open. OBS must be idle with WebSocket enabled, studio mode off and global microphone and desktop inputs muted. Do not change scenes or pause OBS during capture.
+
+1. In **F1 → Study Tools**, enter a participant code and press **F3** for OBS video plus live Mock. F3 again returns to live Mock without video.
+2. Press Enter to apply and Enter to launch. Wait for **REC / OBS** before steering. OBS records the game window and its application audio, including in-game pauses.
+3. End with F2, Esc or Q and let the game finish saving. The session folder contains `*_gameplay.*`, `bridge.json`, raw events, the manifest, clocks and marker receipts. Check for `obs.status = archived` and `recording.complete = true`. Verify the picture and audio before collecting study data.
+
+The HUD briefly shows SYNC 241 and SYNC 242 near the corresponding SDK events. Rendering, encoding and audio introduce latency. These cues are for reviewing alignment and do not measure physical display onset.
+
+| Decision | Rift Run 1.2.0 with PsyUnreal 0.3.0 |
 |---|---|
 | Entry and controls | Guest has no research capture. F1 opens Study Tools, Esc cancels setup. During recording the HUD shows LOG ON or LOG + MOCK. F2 or Esc stops. |
 | Boundaries | Launch opens one session and one block. The first legal direction starts a round. After hull loss, steer to start another round. Pause freezes simulation within the block. Victory, defeat or operator stop closes the session. A retry starts a new session. |
 | Data | [rift.harbor 1.0.0](telemetry/marker_config.json) maps round_start, pause, resume, pickups of cores, sentry collisions and outcomes. Ordinary sparks and turns have no marker. The simulation advances at 60 Hz with pilot samples every six ticks while moving through the game. No study overrides. |
-| Devices | Launch, steer, pause, resume, stop produces mock codes 241 → 10 → 11 → 12 → 242 if no other marked events occur. Offline Mock writes local events. Live Mock launches a private PsyBridge process and waits for its receipts before quitting. No physical output or video. |
-| Review | Open `Rift/Saved/PsyUnreal` in a package or `Saved/PsyUnreal` in source. Look for a closed manifest with complete set to true and zero drops. The end reason distinguishes an operator stop from a win. Normal shutdown mid-run marks an incomplete session. Raw JSONL is behavioral data. No video or replay is captured. |
+| Devices | Launch, steer, pause, resume, stop produces mock codes 241 → 10 → 11 → 12 → 242 if no other marked events occur. Offline Mock writes local events. Live Mock launches a private PsyBridge process and waits for its receipts before quitting. F3 adds OBS video. No physical marker output. |
+| Review | Open `Rift/Saved/PsyUnreal` in a package or `Saved/PsyUnreal` in source. Look for a closed manifest with complete set to true and zero drops. The end reason distinguishes an operator stop from a win. Closing the window mid-run can leave an incomplete session. No deterministic replay is captured. |
 
 Game samples include simulation tick, grid coordinates, score, hull count, remaining pickups, nova ticks and camera. For turns, `detail` is a grid offset (left −1, right +1, up −17, down +17). For releases it is the remaining direction or zero when stopped. For pickups it is the tile index, and for collisions it is the sentry index. Timestamps come from the SDK's monotonic clock.
 

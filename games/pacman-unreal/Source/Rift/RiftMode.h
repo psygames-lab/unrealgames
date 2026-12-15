@@ -29,7 +29,7 @@ public:
 };
 
 enum class EScreen { Title, Study, Ready, Running, Paused, Lost, Won };
-enum class ECapture { Local, Offline, Bridge };
+enum class ECapture { Local, Offline, Bridge, Video };
 
 UCLASS()
 class ARiftPilot : public APlayerController
@@ -48,6 +48,8 @@ public:
     ECapture Mode=ECapture::Local, EditMode=ECapture::Local;
     bool bWide=false, bLow=false, bMuted=false;
     float Clock=0, NoticeUntil=0, Kick=0;
+    float CueUntil=0;
+    int CueCode=0;
     UPsySession* Log = nullptr;
 
 private:

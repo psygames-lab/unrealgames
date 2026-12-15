@@ -51,7 +51,7 @@ void ARiftHUD::DrawHUD()
             Line(393,688,400,695,Ink,3);
             Line(393,702,400,695,Ink,3);
             Text(TEXT("F1    STUDY TOOLS"),84,767,14,Ice);
-            Text(P->Subject.IsEmpty() ? TEXT("GUEST   /   LOG OFF") : P->Mode==ECapture::Bridge ? TEXT("BRIDGE MOCK") : P->Mode==ECapture::Offline ? TEXT("OFFLINE MOCK") : TEXT("LOCAL LOG"),292,767,14,P->Subject.IsEmpty()?Dim:Mint);
+            Text(P->Subject.IsEmpty() ? TEXT("GUEST   /   LOG OFF") : P->Mode==ECapture::Video ? TEXT("OBS VIDEO + MOCK") : P->Mode==ECapture::Bridge ? TEXT("BRIDGE MOCK") : P->Mode==ECapture::Offline ? TEXT("OFFLINE MOCK") : TEXT("LOCAL LOG"),292,767,14,P->Subject.IsEmpty()?Dim:Mint);
             Text(P->bMuted ? TEXT("M    SOUND OFF") : TEXT("M    SOUND ON"),1375,823,14,Ice);
             Rect(452,662,195,66,C(.004f,.014f,.034f,.93f));
             Text(TEXT("Q    QUIT"),486,680,18,Ice);
@@ -65,8 +65,10 @@ void ARiftHUD::DrawHUD()
             Text(TEXT("Leave blank for guest play without a recording."),96,392,15,Dim);
             Rect(96,453,562,68,C(.03f,.07f,.13f));
             Text(P->Editing+(FMath::Frac(P->Clock)<.5f?TEXT("_"):TEXT("")),112,464,24,Sky);
-            Text(P->EditMode==ECapture::Bridge ? TEXT("TAB    PSYBRIDGE  /  LIVE MOCK") : P->EditMode==ECapture::Offline ? TEXT("TAB    LOCAL LOG  +  OFFLINE MOCK") : TEXT("TAB    LOCAL LOG ONLY"),96,561,17,Mint);
-            Text(TEXT("No device output. Files stay in Saved/PsyUnreal."),96,610,14,Dim);
+            const bool Video=P->EditMode==ECapture::Video;
+            Text(Video ? TEXT("F3    OBS VIDEO + LIVE MOCK    /    ON") : P->EditMode==ECapture::Bridge ? TEXT("TAB    PSYBRIDGE  /  LIVE MOCK") : P->EditMode==ECapture::Offline ? TEXT("TAB    LOCAL LOG  +  OFFLINE MOCK") : TEXT("TAB    LOCAL LOG ONLY"),96,547,17,Mint);
+            Text(Video ? TEXT("Records game window and game audio from launch.") : TEXT("F3    Enable OBS video + live Mock"),96,590,15,Ice);
+            Text(TEXT("F2    Stop and save to Saved/PsyUnreal"),96,628,14,Dim);
             Text(TEXT("ENTER    APPLY           ESC    CANCEL"),96,680,17,Sun);
         }
     }
@@ -80,7 +82,7 @@ void ARiftHUD::DrawHUD()
         Text(FString::Printf(TEXT("%03d   SPARKS LEFT"),Run.Remaining),800,78,12,Sun,true);
         Text(TEXT("HULL"),1380,42,14,Dim);
         for(int I=0;I<3;I++) Rect(1452+I*38,44,30,16,I<Run.Lives ? Sun : C(.15f,.15f,.15f));
-        if (P->Log->IsRecording()) Text(P->Mode==ECapture::Bridge ? TEXT("BRIDGE MOCK") : P->Mode==ECapture::Offline ? TEXT("LOG + MOCK") : TEXT("LOG ON"),1420,80,12,Mint);
+        if (P->Log->IsRecording() && P->Mode!=ECapture::Video) Text(P->Mode==ECapture::Bridge ? TEXT("BRIDGE MOCK") : P->Mode==ECapture::Offline ? TEXT("LOG + MOCK") : TEXT("LOG ON"),1420,80,12,Mint);
         if (Run.Boost)
         {
             Rect(550,130,500,6,Ink);
@@ -107,6 +109,17 @@ void ARiftHUD::DrawHUD()
             Text(State==EScreen::Paused ? TEXT("PAUSED") : State==EScreen::Won ? TEXT("PORT CLEAR") : TEXT("SIGNAL LOST"),800,354,46,Ice,true,true);
             Text(State==EScreen::Paused ? TEXT("SPACE    RESUME") : TEXT("ENTER    NEW RUN"),800,463,18,Sun,true);
             Text(TEXT("F2    MAIN MENU"),800,515,13,Dim,true);
+        }
+    }
+    if (P->Mode==ECapture::Video && P->Log->IsRecording())
+    {
+        Rect(1368,76,190,38,Ink);
+        Rect(1381,88,13,13,C(1,.015f,.04f));
+        Text(P->Log->GetBridgeState()==EPsyBridgeState::Connecting ? TEXT("OBS SETUP") : TEXT("REC   /   OBS"),1408,82,14,Ice);
+        if (P->Clock<P->CueUntil)
+        {
+            Rect(42,120,172,54,P->CueCode==241 ? Mint : Sun);
+            Text(P->CueCode==241 ? TEXT("SYNC   241") : TEXT("SYNC   242"),128,132,17,Ink,true);
         }
     }
     if (P->Clock<P->NoticeUntil)

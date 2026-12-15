@@ -99,21 +99,22 @@ void ARiftPilot::Start()
     bCaptureError=false;
     if (!Subject.IsEmpty())
     {
-        if (!Log->StartSession(TEXT("pacman-unreal"),TEXT("rift"),Subject,TEXT("1.1.0"),TEXT("rift.harbor"),TEXT("1.0.0"),Mode==ECapture::Offline))
+        if (!Log->StartSession(TEXT("pacman-unreal"),TEXT("rift"),Subject,TEXT("1.2.0"),TEXT("rift.harbor"),TEXT("1.0.0"),Mode==ECapture::Offline))
         {
             NotifyRun(TEXT("COULD NOT START LOG"));
             return;
         }
-        if (Mode==ECapture::Bridge)
+        if (Mode==ECapture::Bridge || Mode==ECapture::Video)
         {
             Screen=EScreen::Title;
             const FString Relative=FPlatformProperties::RequiresCookedData() ?
                 TEXT("../PsyBridge/PsyBridge.exe") : TEXT("../../../psybridge/dist/PsyBridge/PsyBridge.exe");
-            bOpening=Log->OpenBridgeMock(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/Relative));
+            bOpening=Log->OpenBridgeMock(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/Relative),Mode==ECapture::Video);
             if (!bOpening)
             {
+                const bool MissingWindow=Log->GetBridgeError()==TEXT("window_missing");
                 Finish(TEXT("open_failed"));
-                NotifyRun(TEXT("PSYBRIDGE UNAVAILABLE  /  CHECK INSTALL"));
+                NotifyRun(MissingWindow ? TEXT("OBS REQUIRES A STANDALONE WINDOW") : TEXT("PSYBRIDGE UNAVAILABLE  /  CHECK INSTALL"));
             }
             return;
         }
@@ -131,6 +132,7 @@ void ARiftPilot::Ready()
         return;
     }
     if (Mode==ECapture::Offline) Record(TEXT("media"),TEXT("start_anchor"),241);
+    if (Mode==ECapture::Video) { CueCode=241; CueUntil=Clock+.35f; }
     Screen=EScreen::Ready;
     Tone(300,950,.34f);
 }
@@ -141,6 +143,12 @@ void ARiftPilot::Stop(const FString& Reason)
     if (Mode==ECapture::Offline) Record(TEXT("media"),TEXT("end_anchor"),242);
     if (Log->GetBridgeState()==EPsyBridgeState::Ready && Log->CloseBridge())
     {
+        if (Mode==ECapture::Video)
+        {
+            CueCode=242;
+            CueUntil=Clock+.35f;
+            Tone(950,300,.34f);
+        }
         PendingStop=Reason;
         return;
     }
@@ -152,7 +160,9 @@ void ARiftPilot::Finish(const FString& Reason)
     const bool Saved=Log->EndSession(Reason);
     bOpening=false;
     PendingStop.Reset();
-    NotifyRun(Saved ? TEXT("SAVED  /  Saved/PsyUnreal") : TEXT("INCOMPLETE RECORDING"));
+    CueUntil=0;
+    NotifyRun(!Saved ? TEXT("INCOMPLETE RECORDING") : Mode==ECapture::Video ?
+        TEXT("VIDEO + LOG SAVED  /  Saved/PsyUnreal") : TEXT("SAVED  /  Saved/PsyUnreal"));
     UE_LOG(LogTemp,Display,TEXT("RIFT recording %s %s"),Saved ? TEXT("closed"):TEXT("incomplete"),*Log->GetSessionDirectory());
 }
 
@@ -222,6 +232,7 @@ void ARiftPilot::Key(FKey K)
     {
         if (K==EKeys::Escape) Screen=EScreen::Title;
         else if (K==EKeys::BackSpace) Editing.LeftChopInline(1);
+        else if (K==EKeys::F3) EditMode=EditMode==ECapture::Video ? ECapture::Bridge : ECapture::Video;
         else if (K==EKeys::Tab)
             EditMode=EditMode==ECapture::Local ? ECapture::Offline : EditMode==ECapture::Offline ? ECapture::Bridge : ECapture::Local;
         else if (K==EKeys::Enter)
@@ -309,8 +320,13 @@ void ARiftPilot::Tick(float Dt)
     const auto Link=Log->GetBridgeState();
     if (Link==EPsyBridgeState::Interrupted)
     {
+        const FString Why=Log->GetBridgeError();
         Finish(TEXT("interrupted"));
-        NotifyRun(TEXT("BRIDGE LOST  /  INCOMPLETE RECORDING"));
+        if (Why==TEXT("obs_busy")) NotifyRun(TEXT("OBS BUSY  /  CHECK ACTIVE OUTPUTS"));
+        else if (Why==TEXT("obs_audio")) NotifyRun(TEXT("OBS  /  MUTE GLOBAL MIC AND DESKTOP"));
+        else if (Why==TEXT("window_missing")) NotifyRun(TEXT("OBS  /  NEED ONE GAME WINDOW"));
+        else if (Mode==ECapture::Video) NotifyRun(TEXT("VIDEO INCOMPLETE  /  CHECK OBS"));
+        else NotifyRun(TEXT("BRIDGE LOST  /  INCOMPLETE RECORDING"));
         Screen=EScreen::Title;
         Run=FRun();
         Held.Reset();
