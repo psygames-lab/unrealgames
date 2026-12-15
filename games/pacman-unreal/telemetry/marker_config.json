@@ -1,0 +1,18 @@
+{
+  "game_name": "pacman-unreal",
+  "catalog_id": "rift.harbor",
+  "catalog_version": "1.0.0",
+  "rules": [
+    {"id":"start_anchor","code":241,"match":{"event_type":"media","event_tag":"start_anchor"}},
+    {"id":"round_start","code":10,"match":{"event_type":"gameplay","event_tag":"round_start"}},
+    {"id":"pause","code":11,"match":{"event_type":"gameplay","event_tag":"pause"}},
+    {"id":"resume","code":12,"match":{"event_type":"gameplay","event_tag":"resume"}},
+    {"id":"nova_pickup","code":20,"match":{"event_type":"gameplay","event_tag":"nova_pickup"}},
+    {"id":"drone_disabled","code":21,"match":{"event_type":"gameplay","event_tag":"drone_disabled"}},
+    {"id":"life_lost","code":22,"match":{"event_type":"gameplay","event_tag":"life_lost"}},
+    {"id":"level_clear","code":40,"match":{"event_type":"gameplay","event_tag":"level_clear"}},
+    {"id":"game_over","code":41,"match":{"event_type":"gameplay","event_tag":"game_over"}},
+    {"id":"game_won","code":42,"match":{"event_type":"gameplay","event_tag":"game_won"}},
+    {"id":"end_anchor","code":242,"match":{"event_type":"media","event_tag":"end_anchor"}}
+  ]
+}

@@ -1,0 +1,14 @@
+/Binaries/
+/Plugins/PsyUnreal
+/Intermediate/
+/Saved/
+/dist/
+/Build/Windows/FileOpenOrder/
+/DerivedDataCache/
+/.vs/
+/.idea/
+*.sln
+*.slnx
+*.suo
+*.VC.db
+*.vcxproj*
